@@ -7,8 +7,8 @@
  * - Store popup state in cookies
  */
 
-import { useEffect } from "react";
-import { Room } from "livekit-client";
+import { useEffect, useRef } from "react";
+import { Room, Track } from "livekit-client";
 import Cookies from "js-cookie";
 import { AppConfig, EmbedErrorDetails, ConnectionDetails } from "@/lib/types";
 import { POPUP_STATE_STORAGE_KEY, ACTIVE_TAB_KEY } from "../config";
@@ -137,31 +137,76 @@ export function useRoomConnection({
     setError,
   ]);
 
+  const popupOpenRef = useRef(popupOpen);
+  popupOpenRef.current = popupOpen;
+
   // Disconnect when popup closes
   useEffect(() => {
     if (!popupOpen && room.state !== "disconnected") {
       if (document.visibilityState !== "hidden") {
+        // Immediately silence all remote audio & mute local mic so audio stops at 0ms
+        try {
+          room.remoteParticipants.forEach((participant) => {
+            participant.trackPublications.forEach((pub) => {
+              if (pub.track && pub.track.kind === Track.Kind.Audio) {
+                pub.track.attachedElements.forEach((el) => {
+                  el.muted = true;
+                  el.volume = 0;
+                  el.pause();
+                });
+              }
+            });
+          });
+          document.querySelectorAll("audio").forEach((el) => {
+            el.muted = true;
+            el.volume = 0;
+            el.pause();
+          });
+        } catch {
+          // ignore
+        }
+
+        try {
+          void room.localParticipant.setMicrophoneEnabled(false);
+        } catch {
+          // ignore
+        }
+
+        const safeDisconnect = () => {
+          if (!popupOpenRef.current && room.state !== "disconnected") {
+            void room.disconnect();
+          }
+        };
+
         if (isManualCloseRef.current) {
           console.log(
-            "[ROOM CONNECTION] Manual close - closing session and disconnecting",
+            "[ROOM CONNECTION] Manual close - audio muted, sending close_session RPC and disconnecting",
           );
-          sendCloseSessionRPC({ room })
+          const rpcDone = sendCloseSessionRPC({
+            room,
+            rpcTimeout: 500,
+            maxAttempts: 1,
+          });
+          const safetyTimeout = new Promise<void>((resolve) =>
+            setTimeout(resolve, 600),
+          );
+          Promise.race([rpcDone, safetyTimeout])
             .then(() => {
               console.log(
-                "[ROOM CONNECTION] Session close RPC sent, disconnecting",
+                "[ROOM CONNECTION] Session close RPC finished, disconnecting",
               );
-              room.disconnect();
+              safeDisconnect();
             })
             .catch((error: unknown) => {
               console.warn(
                 "[ROOM CONNECTION] Error sending close_session RPC:",
                 error,
               );
-              room.disconnect();
+              safeDisconnect();
             });
         } else {
           console.log("[ROOM CONNECTION] Popup closed, disconnecting room");
-          room.disconnect();
+          safeDisconnect();
         }
       }
     }

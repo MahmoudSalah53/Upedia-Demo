@@ -231,7 +231,7 @@ function AgentClient({ appConfig }: EmbedFixedAgentClientProps) {
 
   return (
     <RoomContext.Provider value={room}>
-      <RoomAudioRenderer />
+      {popupOpen && <RoomAudioRenderer />}
       <StartAudio label="Start Audio" />
 
       <Trigger

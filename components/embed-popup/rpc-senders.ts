@@ -306,10 +306,12 @@ export async function sendDOMElementsRPC({
 
 export async function sendCloseSessionRPC({
   room,
-  rpcTimeout = 5000,
+  rpcTimeout = 500,
+  maxAttempts = 1,
 }: {
   room: Room;
   rpcTimeout?: number;
+  maxAttempts?: number;
 }): Promise<void> {
   if (room.state !== "connected") return;
 
@@ -319,7 +321,7 @@ export async function sendCloseSessionRPC({
       room,
       "close_session",
       {},
-      { responseTimeout: rpcTimeout, maxAttempts: 3 },
+      { responseTimeout: rpcTimeout, maxAttempts },
     );
     console.log("[CLOSE SESSION RPC] ← Reply:", reply);
   } catch (error) {
