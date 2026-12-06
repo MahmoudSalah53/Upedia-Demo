@@ -14,29 +14,32 @@ interface TriggerProps {
 }
 
 const SVW_CSS = `
-/* Voice FAB — one element morphs from the face circle into the session pill */
+/* Voice FAB — Upedia Academy Brand Theme (Royal Blue #096FC3 + Gold #F8B003) */
 .svw-root {
-  --svw-accent: #c62828;
-  --svw-accent-hover: #b71c1c;
-  --svw-accent-soft: #fce8e8;
-  --svw-accent-ink: #c62828;
-  --svw-accent-glow: rgba(198, 40, 40, 0.35);
-  --svw-accent-pulse: rgba(198, 40, 40, 0.2);
+  --svw-accent: #096fc3;
+  --svw-accent-bright: #1486e2;
+  --svw-accent-hover: #065294;
+  --svw-gold: #f8b003;
+  --svw-gold-ring: rgba(248, 176, 3, 0.62);
+  --svw-accent-soft: #e8f3fc;
+  --svw-accent-ink: #07579d;
+  --svw-accent-glow: rgba(9, 111, 195, 0.36);
+  --svw-accent-pulse: rgba(9, 111, 195, 0.28);
   --svw-on-accent: #ffffff;
   --svw-logo-filter: none;
-  --svw-face-ring: rgba(255, 255, 255, 0.18);
-  --svw-fg0: #000000;
-  --svw-fg1: #3b3b3b;
+  --svw-face-ring: rgba(255, 255, 255, 0.28);
+  --svw-fg0: #0b2239;
+  --svw-fg1: #47607a;
   --svw-circle: 60px;
-  --svw-tease: 168px;
-  --svw-tease-text: 110px;
-  --svw-open-w: 298px;
-  --svw-open-h: 64px;
+  --svw-tease: 172px;
+  --svw-tease-text: 112px;
+  --svw-open-w: 306px;
+  --svw-open-h: 66px;
   --svw-face-open: 54px;
   --svw-gap: 10px;
-  --svw-pad-start: 8px;
+  --svw-pad-start: 6px;
   --svw-pad-end: 10px;
-  --svw-name-size: 14px;
+  --svw-name-size: 14.5px;
   --svw-status-size: 12px;
   --svw-tease-size: 15px;
   --svw-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
@@ -49,15 +52,15 @@ const SVW_CSS = `
 
 .svw-root[data-mobile="1"] {
   --svw-circle: 52px;
-  --svw-tease: 148px;
-  --svw-tease-text: 96px;
-  --svw-open-w: 260px;
-  --svw-open-h: 56px;
-  --svw-face-open: 48px;
+  --svw-tease: 152px;
+  --svw-tease-text: 98px;
+  --svw-open-w: 268px;
+  --svw-open-h: 58px;
+  --svw-face-open: 46px;
   --svw-gap: 8px;
   --svw-pad-start: 6px;
   --svw-pad-end: 8px;
-  --svw-name-size: 13px;
+  --svw-name-size: 13.5px;
   --svw-status-size: 11px;
   --svw-tease-size: 14px;
 }
@@ -102,8 +105,8 @@ const SVW_CSS = `
   border-radius: 9999px;
   transform-origin: bottom right;
   box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    0 10px 26px rgba(9, 111, 195, 0.34),
+    0 3px 10px rgba(6, 78, 142, 0.22);
   opacity: 0;
   transform: scale(0);
   animation: svw-spring-in 0.7s var(--svw-spring) forwards;
@@ -117,15 +120,20 @@ const SVW_CSS = `
 .svw-root[data-phase="closed"][data-tease="1"] .svw-fab,
 .svw-root[data-phase="closed"][data-hover="1"] .svw-fab {
   width: var(--svw-tease);
+  box-shadow:
+    0 12px 28px rgba(9, 111, 195, 0.42),
+    0 4px 12px rgba(6, 78, 142, 0.24);
 }
 
 .svw-root:not([data-phase="closed"]) .svw-fab {
   width: var(--svw-open-w);
   height: var(--svw-open-h);
-  box-shadow: 0 8px 28px rgba(15, 15, 15, 0.14);
+  box-shadow:
+    0 12px 32px rgba(9, 111, 195, 0.2),
+    0 4px 12px rgba(11, 34, 57, 0.1);
 }
 
-/* Closed gradient fades out while the white pill fades in */
+/* Closed Upedia blue gradient fades out while frosted white pill fades in */
 .svw-bg {
   position: absolute;
   inset: 0;
@@ -136,17 +144,18 @@ const SVW_CSS = `
 
 .svw-bg--closed {
   background: linear-gradient(
-    90deg,
-    var(--svw-accent-hover) 0%,
+    135deg,
+    var(--svw-accent-bright) 0%,
     var(--svw-accent) 55%,
-    var(--svw-accent) 100%
+    var(--svw-accent-hover) 100%
   );
+  border: 1.5px solid var(--svw-gold-ring);
   opacity: 1;
 }
 
 .svw-bg--open {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
+  border: 1.5px solid rgba(9, 111, 195, 0.22);
   opacity: 0;
 }
 
@@ -159,19 +168,7 @@ const SVW_CSS = `
 }
 
 .svw-strip {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  z-index: 1;
-  width: 4px;
-  background: linear-gradient(180deg, var(--svw-accent-hover), var(--svw-accent));
-  pointer-events: none;
   display: none;
-}
-
-.svw-root:not([data-phase="closed"]) .svw-strip {
-  display: block;
 }
 
 /* ── Face disc (same element closed → open, shrinks slightly) ── */
@@ -185,46 +182,58 @@ const SVW_CSS = `
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  background: var(--svw-accent);
+  background: linear-gradient(
+    135deg,
+    var(--svw-accent-bright) 0%,
+    var(--svw-accent) 58%,
+    var(--svw-accent-hover) 100%
+  );
   pointer-events: none;
   transform: translateY(0);
   box-shadow:
-    0 5px 12px rgba(0, 0, 0, 0.32),
-    0 2px 4px rgba(0, 0, 0, 0.2),
-    -3px 3px 10px rgba(0, 0, 0, 0.18),
-    inset 0 0 0 1px var(--svw-face-ring);
+    0 4px 12px rgba(6, 78, 142, 0.28),
+    -3px 2px 10px rgba(6, 78, 142, 0.18),
+    inset 0 0 0 1.75px var(--svw-gold-ring);
   transition:
     width 0.58s var(--svw-spring),
     height 0.58s var(--svw-spring),
     top 0.58s var(--svw-spring),
     right 0.58s var(--svw-spring),
     transform 0.58s var(--svw-spring),
-    background-color 0.2s ease,
+    background 0.2s ease,
     box-shadow 0.3s ease;
 }
 
 .svw-root:not([data-phase="closed"]) .svw-face {
   top: 50%;
-  right: 8px;
+  right: 6px;
   width: var(--svw-face-open);
   height: var(--svw-face-open);
   transform: translateY(-50%);
   box-shadow:
+    0 5px 16px var(--svw-accent-glow),
+    inset 0 0 0 1.75px var(--svw-gold-ring);
+}
+
+.svw-root:not([data-phase="closed"])[data-speaking="1"] .svw-face {
+  box-shadow:
+    0 0 0 3px rgba(248, 176, 3, 0.28),
     0 6px 18px var(--svw-accent-glow),
-    inset 0 0 0 1px var(--svw-face-ring);
+    inset 0 0 0 2px var(--svw-gold);
 }
 
 .svw-pulse {
   position: absolute;
-  inset: 0;
+  inset: -4px;
   border-radius: 9999px;
+  border: 2px solid var(--svw-gold);
   background: var(--svw-accent-pulse);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
 
 .svw-root:not([data-phase="closed"])[data-speaking="1"] .svw-pulse {
-  animation: svw-pulse 1.7s ease-in-out infinite;
+  animation: svw-pulse 1.5s ease-in-out infinite;
 }
 
 .svw-face-inner {
@@ -236,9 +245,15 @@ const SVW_CSS = `
   place-items: center;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--svw-accent);
+  background: linear-gradient(
+    135deg,
+    var(--svw-accent-bright) 0%,
+    var(--svw-accent) 58%,
+    var(--svw-accent-hover) 100%
+  );
+  box-shadow: inset 0 1px 2px var(--svw-face-ring);
   contain: paint;
-  transition: background-color 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .svw-logo-wrap {
@@ -318,6 +333,7 @@ const SVW_CSS = `
   font-size: var(--svw-tease-size);
   line-height: 1.4;
   color: var(--svw-on-accent);
+  text-shadow: 0 1px 2px rgba(6, 52, 98, 0.35);
   transition:
     max-width 0.28s var(--svw-ease-out),
     opacity 0.28s var(--svw-ease-out),
@@ -365,7 +381,7 @@ const SVW_CSS = `
 
 .svw-face-spacer {
   flex-shrink: 0;
-  margin-inline-start: 4px;
+  margin-inline-start: 2px;
   width: var(--svw-face-open);
   height: var(--svw-face-open);
 }
@@ -381,19 +397,47 @@ const SVW_CSS = `
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  line-height: 1.25;
+  line-height: 1.28;
 }
 
 .svw-root .svw-name {
   font-size: var(--svw-name-size);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   color: var(--svw-fg0);
 }
 
 .svw-root .svw-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: var(--svw-status-size);
-  color: rgba(59, 59, 59, 0.9);
+  font-weight: 500;
+  color: var(--svw-fg1);
+}
+
+.svw-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: var(--svw-gold);
+}
+
+.svw-root[data-state="connected"] .svw-status-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.svw-root[data-state="connecting"] .svw-status-dot {
+  background: var(--svw-gold);
+  animation: svw-dot-blink 1.1s ease-in-out infinite;
+}
+
+.svw-root[data-state="connected"][data-muted="1"] .svw-status-dot,
+.svw-root[data-state="error"] .svw-status-dot {
+  background: #dc2626;
+  box-shadow: none;
 }
 
 .svw-root[data-state="error"] .svw-mic-btn {
@@ -401,7 +445,7 @@ const SVW_CSS = `
 }
 
 .svw-root[data-state="error"] .svw-status {
-  color: #c62828;
+  color: #dc2626;
   font-weight: 600;
   white-space: normal;
   line-height: 1.3;
@@ -411,7 +455,7 @@ const SVW_CSS = `
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .svw-btn {
@@ -423,7 +467,7 @@ const SVW_CSS = `
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: transparent;
+  background: rgba(9, 111, 195, 0.06);
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -447,31 +491,35 @@ const SVW_CSS = `
 }
 
 .svw-close-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .svw-mic-btn[data-mic="on"] {
-  color: var(--svw-fg1);
-}
-
-.svw-mic-btn[data-mic="on"]:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--svw-fg0);
-}
-
-.svw-mic-btn[data-mic="off"] {
-  background: var(--svw-accent-soft);
   color: var(--svw-accent-ink);
 }
 
+.svw-mic-btn[data-mic="on"]:hover:not(:disabled) {
+  background: var(--svw-accent-soft);
+  color: var(--svw-accent);
+}
+
+.svw-mic-btn[data-mic="off"] {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.svw-mic-btn[data-mic="off"]:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
 .svw-close-btn {
-  color: rgba(59, 59, 59, 0.7);
+  color: var(--svw-fg1);
 }
 
 .svw-close-btn:hover {
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--svw-fg0);
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
 }
 
 @keyframes svw-spring-in {
@@ -488,10 +536,22 @@ const SVW_CSS = `
 @keyframes svw-pulse {
   0%,
   100% {
-    opacity: 0.22;
+    opacity: 0.36;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.08;
+    opacity: 0.1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes svw-dot-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
   }
 }
 
@@ -511,7 +571,8 @@ const SVW_CSS = `
     transition: none;
   }
 
-  .svw-pulse {
+  .svw-pulse,
+  .svw-status-dot {
     animation: none !important;
   }
 }
@@ -1017,14 +1078,14 @@ export function Trigger({
   // Notify parent iframe wrapper immediately when widget size state changes
   useEffect(() => {
     if (typeof window === "undefined" || window.parent === window) return;
-    let width = 104;
-    let height = 104;
+    let width = 112;
+    let height = 112;
     if (phase !== "closed") {
-      width = 356;
-      height = 112;
+      width = 368;
+      height = 120;
     } else if (tease || hover) {
-      width = 224;
-      height = 104;
+      width = 236;
+      height = 112;
     }
     window.parent.postMessage({ type: "lk-embed-resize", width, height }, "*");
   }, [phase, tease, hover]);
@@ -1239,6 +1300,7 @@ export function Trigger({
         data-tease={tease ? "1" : undefined}
         data-hover={hover ? "1" : undefined}
         data-speaking={isAgentSpeaking ? "1" : undefined}
+        data-muted={!micOn ? "1" : undefined}
         data-mobile={isMobile ? "1" : undefined}
         data-svw-root="1"
       >
@@ -1300,7 +1362,10 @@ export function Trigger({
             <div className="svw-face-spacer" aria-hidden="true" />
             <div className="svw-texts">
               <p className="svw-name">{assistantName}</p>
-              <p className="svw-status">{statusText}</p>
+              <p className="svw-status">
+                {statusText && <span className="svw-status-dot" aria-hidden="true" />}
+                <span>{statusText}</span>
+              </p>
             </div>
             <div className="svw-actions">
               <button
