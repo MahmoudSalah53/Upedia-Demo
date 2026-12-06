@@ -144,18 +144,18 @@ const SVW_CSS = `
 
 .svw-bg--closed {
   background: linear-gradient(
-    135deg,
-    var(--svw-accent-bright) 0%,
+    90deg,
+    var(--svw-accent-hover) 0%,
     var(--svw-accent) 55%,
-    var(--svw-accent-hover) 100%
+    var(--svw-accent) 100%
   );
-  border: 1.5px solid var(--svw-gold-ring);
+  border: 0;
   opacity: 1;
 }
 
 .svw-bg--open {
   background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
-  border: 1.5px solid rgba(9, 111, 195, 0.22);
+  border: 1px solid rgba(9, 111, 195, 0.16);
   opacity: 0;
 }
 
@@ -182,18 +182,13 @@ const SVW_CSS = `
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  background: linear-gradient(
-    135deg,
-    var(--svw-accent-bright) 0%,
-    var(--svw-accent) 58%,
-    var(--svw-accent-hover) 100%
-  );
+  background: var(--svw-accent);
   pointer-events: none;
   transform: translateY(0);
   box-shadow:
-    0 4px 12px rgba(6, 78, 142, 0.28),
-    -3px 2px 10px rgba(6, 78, 142, 0.18),
-    inset 0 0 0 1.75px var(--svw-gold-ring);
+    0 5px 12px rgba(6, 52, 98, 0.32),
+    0 2px 4px rgba(6, 52, 98, 0.2),
+    -3px 3px 10px rgba(6, 52, 98, 0.2);
   transition:
     width 0.58s var(--svw-spring),
     height 0.58s var(--svw-spring),
@@ -210,23 +205,19 @@ const SVW_CSS = `
   width: var(--svw-face-open);
   height: var(--svw-face-open);
   transform: translateY(-50%);
-  box-shadow:
-    0 5px 16px var(--svw-accent-glow),
-    inset 0 0 0 1.75px var(--svw-gold-ring);
+  box-shadow: 0 6px 18px var(--svw-accent-glow);
 }
 
 .svw-root:not([data-phase="closed"])[data-speaking="1"] .svw-face {
   box-shadow:
-    0 0 0 3px rgba(248, 176, 3, 0.28),
-    0 6px 18px var(--svw-accent-glow),
-    inset 0 0 0 2px var(--svw-gold);
+    0 0 0 3px rgba(9, 111, 195, 0.2),
+    0 6px 18px var(--svw-accent-glow);
 }
 
 .svw-pulse {
   position: absolute;
   inset: -4px;
   border-radius: 9999px;
-  border: 2px solid var(--svw-gold);
   background: var(--svw-accent-pulse);
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -245,13 +236,7 @@ const SVW_CSS = `
   place-items: center;
   overflow: hidden;
   border-radius: 9999px;
-  background: linear-gradient(
-    135deg,
-    var(--svw-accent-bright) 0%,
-    var(--svw-accent) 58%,
-    var(--svw-accent-hover) 100%
-  );
-  box-shadow: inset 0 1px 2px var(--svw-face-ring);
+  background: var(--svw-accent);
   contain: paint;
   transition: background 0.2s ease;
 }
