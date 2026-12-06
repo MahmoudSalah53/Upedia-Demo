@@ -1043,7 +1043,7 @@ export function Trigger({
 
   const phase = widgetState === "idle" ? "closed" : widgetState;
 
-  // Periodic tease cycle when closed («اسأل روبي»: 3s visible, then every minute)
+  // Periodic tease cycle when closed («اسأل خالد»: 3s visible, then every minute)
   useEffect(() => {
     if (phase !== "closed") {
       setTease(false);
@@ -1273,8 +1273,8 @@ export function Trigger({
     [room, widgetState],
   );
 
-  const assistantName = "روبي";
-  const teaseLabel = "اسأل روبي";
+  const assistantName = "خالد";
+  const teaseLabel = "اسأل خالد";
 
   let statusText = "";
   if (widgetState === "connecting") {
