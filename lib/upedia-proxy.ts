@@ -1310,9 +1310,12 @@ function transformUpediaHtml(
     right: auto !important;
     left: calc(16px + var(--s, 60px)) !important;
   }
+  /* Hide broken cross-domain CF7 reCAPTCHA v3 badge box behind the voice popup */
   .grecaptcha-badge {
-    bottom: 92px !important;
-    z-index: 90 !important;
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
   #back-to-top {
     bottom: 92px !important;
