@@ -1345,6 +1345,18 @@ function transformUpediaHtml(
     "",
   );
 
+  // 2c. Guard against Upedia WP-Optimize duplicate `window.lodash = _.noConflict()` calls
+  // (which invoke Underscore.noConflict() on the 2nd call, wiping window._ and breaking wp.template / WooCommerce variations)
+  output = output.replace(
+    /window\.lodash\s*=\s*_\.noConflict\(\)\s*;?/g,
+    "if(!window.lodash&&window._&&typeof window._.noConflict==='function'){window.lodash=window._.noConflict();}",
+  );
+  // Bust browser cache for patched WP-Optimize footer JS bundles so users get the fix immediately
+  output = output.replace(
+    /(\/wp-content\/cache\/wpo-minify\/[^"'\s)]+\.min\.js)(?!\?_ep=)/gi,
+    "$1?_ep=2",
+  );
+
   // 3. Rewrite all upediaacademy.com URLs (plain, JSON-escaped, protocol-relative) to same-origin
   output = rewriteUpediaUrls(output, requestOrigin, requestHost, false);
 
@@ -1876,8 +1888,13 @@ export async function handleUpediaAssetProxy(
   upstreamPathname: string,
 ): Promise<Response> {
   const reqUrl = new URL(request.url);
+  const upstreamParams = new URLSearchParams(reqUrl.searchParams);
+  upstreamParams.delete("_ep");
+  const upstreamSearch = upstreamParams.toString()
+    ? `?${upstreamParams.toString()}`
+    : "";
   const { origin: requestOrigin, host: requestHost } = getRequestOrigin(request);
-  const upstreamUrl = `${UPEDIA_UPSTREAM}${upstreamPathname}${reqUrl.search}`;
+  const upstreamUrl = `${UPEDIA_UPSTREAM}${upstreamPathname}${upstreamSearch}`;
 
   const forwardHeaders = new Headers({
     "User-Agent": request.headers.get("user-agent") || DEFAULT_UA,
@@ -1952,12 +1969,21 @@ export async function handleUpediaAssetProxy(
       upstreamPathname.endsWith(".js")
     ) {
       const jsText = await upstreamRes.text();
-      const rewritten = rewriteUpediaUrls(
+      let rewritten = rewriteUpediaUrls(
         jsText,
         requestOrigin,
         requestHost,
         false,
       );
+      // Fix Upedia WP-Optimize bug: duplicate `window.lodash = _.noConflict()` calls (8x in footer bundle)
+      // invoke Underscore.noConflict() on the 2nd call, setting window._ = undefined and crashing
+      // wp.template() during WooCommerce variation selection (leaving "Register now" permanently disabled).
+      if (rewritten.includes("_.noConflict")) {
+        rewritten = rewritten.replace(
+          /window\.lodash\s*=\s*_\.noConflict\(\)\s*;?/g,
+          "if(!window.lodash&&window._&&typeof window._.noConflict==='function'){window.lodash=window._.noConflict();}",
+        );
+      }
       resHeaders.set("Cache-Control", "public, max-age=600");
       resHeaders.set("Vary", "Host, X-Forwarded-Proto");
       return new NextResponse(rewritten, {
