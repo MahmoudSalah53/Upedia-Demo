@@ -97,8 +97,24 @@ function formatActionReply(
 }
 
 function isCheckoutTarget(page?: string, url?: string): boolean {
-  if (String(page || "").toLowerCase() === "checkout") return true;
-  return /(?:^|\/)(?:ar\/)?checkout(?:\/|\?|#|$)/i.test(String(url || ""));
+  const normalizedPage = String(page || "").trim().toLowerCase();
+  if (
+    normalizedPage === "checkout" ||
+    normalizedPage === "payment" ||
+    normalizedPage === "pay" ||
+    normalizedPage === "order-pay" ||
+    normalizedPage === "lp-checkout"
+  ) {
+    return true;
+  }
+  const raw = String(url || "");
+  return (
+    /(?:^|\/)(?:ar\/)?(?:checkout|lp-checkout(?:-\d+)?|wc-api)(?:\/|\?|#|$)/i.test(
+      raw,
+    ) ||
+    /(?:^|\/)(?:order-pay|add-payment-method)(?:\/|\?|#|$)/i.test(raw) ||
+    /[?&](?:pay_for_order|wc-ajax=checkout)(?:=|&|$)/i.test(raw)
+  );
 }
 
 async function runParentAction(

@@ -37,7 +37,46 @@ export function detectLocaleFromPath(pathname: string): "ar" | "en" {
 }
 
 export function isCheckoutPathServer(pathStr: string): boolean {
-  return /(?:^|\/)(?:ar\/)?checkout(?:\/|\?|#|$)/i.test(pathStr || "");
+  const raw = String(pathStr || "");
+  if (!raw) return false;
+  return (
+    /(?:^|\/)(?:ar\/)?(?:checkout|lp-checkout(?:-\d+)?|wc-api)(?:\/|\?|#|$)/i.test(
+      raw,
+    ) ||
+    /(?:^|\/)(?:order-pay|add-payment-method)(?:\/|\?|#|$)/i.test(raw) ||
+    /[?&](?:pay_for_order|wc-ajax=(?:checkout|wc_stripe_create_order|wc_stripe_create_payment_intent|wc_stripe_create_and_confirm_setup_intent))(?:=|&|$)/i.test(
+      raw,
+    )
+  );
+}
+
+function resolveSafeReturnFrameUrl(
+  request: Request,
+  requestOrigin: string,
+  locale: "ar" | "en",
+): string {
+  const fallback =
+    locale === "ar" ? "/ar/courses?__frame=1" : "/courses?__frame=1";
+  const referer = request.headers.get("referer");
+  if (!referer) return fallback;
+  try {
+    const parsed = new URL(referer);
+    if (parsed.origin !== requestOrigin) return fallback;
+    const refPath = stripTrailingSlash(parsed.pathname || "/");
+    const refFull = `${refPath}${parsed.search || ""}`;
+    if (
+      isCheckoutPathServer(refFull) ||
+      /^\/(?:ar\/)?cart(?:\/|$)/i.test(refPath)
+    ) {
+      return fallback;
+    }
+    const sp = new URLSearchParams(parsed.search || "");
+    sp.set("__frame", "1");
+    const qs = sp.toString();
+    return `${refPath}${qs ? `?${qs}` : ""}${parsed.hash || ""}`;
+  } catch {
+    return fallback;
+  }
 }
 
 function cleanSetCookieHeader(rawCookie: string): string {
@@ -725,7 +764,12 @@ export function buildHostShellHtml(
       }
 
       function isCheckoutPath(pathStr) {
-        return /(?:^|\\/)(?:ar\\/)?checkout(?:\\/|\\?|#|$)/i.test(String(pathStr || ""));
+        var raw = String(pathStr || "");
+        return (
+          /(?:^|\\/)(?:ar\\/)?(?:checkout|lp-checkout(?:-\\d+)?|wc-api)(?:\\/|\\?|#|$)/i.test(raw) ||
+          /(?:^|\\/)(?:order-pay|add-payment-method)(?:\\/|\\?|#|$)/i.test(raw) ||
+          /[?&](?:pay_for_order|wc-ajax=(?:checkout|wc_stripe_create_order|wc_stripe_create_payment_intent|wc_stripe_create_and_confirm_setup_intent))(?:=|&|$)/i.test(raw)
+        );
       }
 
       window.__showEraCodaCheckoutModal = function (preferredLang) {
@@ -1152,7 +1196,7 @@ export function buildHostShellHtml(
           var targetLang = detectLangFromPath(targetPath);
           var currentLang = detectLangFromPath(window.location.pathname);
 
-          if (isCheckoutPath(targetPath)) {
+          if (isCheckoutPath(targetPath + (parsed.search || ""))) {
             window.__showEraCodaCheckoutModal(targetLang);
             return true;
           }
@@ -1291,6 +1335,16 @@ function transformUpediaHtml(
     "<script$1$2>",
   );
 
+  // 2b. Neutralize live Stripe SDK & WooCommerce Stripe Express Checkout / UPE scripts & preloads in demo mode
+  output = output.replace(
+    /<script\b[^>]*src=(["'])[^"']*(?:js\.stripe\.com|woocommerce-gateway-stripe\/build\/(?:express-checkout|upe))[^"']*\1[^>]*>\s*<\/script>/gi,
+    "",
+  );
+  output = output.replace(
+    /<link\b[^>]*href=(["'])[^"']*(?:js\.stripe\.com|woocommerce-gateway-stripe\/build\/(?:express-checkout|upe))[^"']*\1[^>]*\/?>/gi,
+    "",
+  );
+
   // 3. Rewrite all upediaacademy.com URLs (plain, JSON-escaped, protocol-relative) to same-origin
   output = rewriteUpediaUrls(output, requestOrigin, requestHost, false);
 
@@ -1317,6 +1371,20 @@ function transformUpediaHtml(
     opacity: 0 !important;
     pointer-events: none !important;
   }
+  /* Hide Stripe Express Checkout (Apple Pay / Google Pay / Link) & any embedded billing/payment forms in demo mode */
+  #wc-stripe-express-checkout-element,
+  #wc-stripe-express-checkout-button-separator,
+  .wc-stripe-express-checkout-button,
+  .wcpay-express-checkout-wrapper,
+  #customer_details,
+  .woocommerce-billing-fields,
+  .woocommerce-additional-fields,
+  #payment .wc_payment_methods,
+  #payment .payment_box,
+  #wc-stripe-checkout-session-data,
+  #wc-stripe-upe-form {
+    display: none !important;
+  }
   #back-to-top {
     bottom: 92px !important;
   }
@@ -1338,11 +1406,21 @@ function transformUpediaHtml(
 
     // 2. Helpers for language detection & demo checkout guard
     function isCheckoutPath(urlStr) {
-      return /(?:^|\\/)(?:ar\\/)?checkout(?:\\/|\\?|#|$)/i.test(String(urlStr || ""));
+      var raw = String(urlStr || "");
+      return (
+        /(?:^|\\/)(?:ar\\/)?(?:checkout|lp-checkout(?:-\\d+)?|wc-api)(?:\\/|\\?|#|$)/i.test(raw) ||
+        /(?:^|\\/)(?:order-pay|add-payment-method)(?:\\/|\\?|#|$)/i.test(raw) ||
+        /[?&]pay_for_order(?:=|&|$)/i.test(raw)
+      );
     }
 
     function isWcCheckoutAjax(urlStr) {
-      return /[?&]wc-ajax=checkout(?:&|$)/i.test(String(urlStr || ""));
+      var raw = String(urlStr || "");
+      return (
+        /[?&]wc-ajax=(?:checkout|wc_stripe_create_order|wc_stripe_create_payment_intent|wc_stripe_create_and_confirm_setup_intent|wc_stripe_express_checkout_[^&]*)(?:&|$)/i.test(raw) ||
+        /\\/wp-json\\/(?:wc\\/store\\/v1|lp\\/v1)\\/checkout(?:\\/|\\?|$)/i.test(raw) ||
+        /[?&]action=(?:learnpress_checkout|woocommerce_checkout|wc_stripe_create_order)(?:&|$)/i.test(raw)
+      );
     }
 
     function detectCurrentLang() {
@@ -1425,11 +1503,12 @@ function transformUpediaHtml(
                 : "";
           if (targetStr) {
             var parsedTarget = new URL(targetStr, window.location.origin);
+            var fullTargetPath = parsedTarget.pathname + (parsedTarget.search || "");
             if (
               (parsedTarget.origin === window.location.origin ||
                 parsedTarget.hostname === "upediaacademy.com" ||
                 parsedTarget.hostname === "www.upediaacademy.com") &&
-              (isCheckoutPath(parsedTarget.pathname) || isWcCheckoutAjax(parsedTarget.search))
+              (isCheckoutPath(fullTargetPath) || isWcCheckoutAjax(fullTargetPath))
             ) {
               notifyCheckoutBlocked();
               return Promise.resolve(
@@ -1461,7 +1540,10 @@ function transformUpediaHtml(
       "proceed to checkout": true,
       "go to checkout": true,
       "complete order": true,
+      "complete payment": true,
+      "complete enrollment": true,
       "place order": true,
+      "pay for order": true,
       "continue to payment": true,
       "pay now": true,
       "اتمام الطلب": true,
@@ -1469,10 +1551,16 @@ function transformUpediaHtml(
       "متابعه الدفع": true,
       "المتابعه للدفع": true,
       "اتمام الدفع": true,
+      "اكمال الدفع": true,
       "اتمام الشراء": true,
       "تاكيد الطلب": true,
       "اكمال الطلب": true,
+      "انهاء الطلب": true,
       "الانتقال للدفع": true,
+      "ادفع الان": true,
+      "الدفع الان": true,
+      "الدفع": true,
+      "سداد": true,
     };
 
     var SAFE_BUTTON_TEXTS = {
@@ -1483,6 +1571,7 @@ function transformUpediaHtml(
       "continue shopping": true,
       "update cart": true,
       "apply coupon": true,
+      "remove": true,
       "try demo": true,
       "book free demo": true,
       "اضف الي السله": true,
@@ -1490,16 +1579,57 @@ function transformUpediaHtml(
       "سجل الان": true,
       "عرض السله": true,
       "تحديث السله": true,
+      "تطبيق القسيمه": true,
+      "حذف": true,
+      "ازاله": true,
       "احجز حصه تجريبيه": true,
     };
 
+    function isEnabledProductRegisterBtn(el) {
+      if (!el || !el.classList) return false;
+      if (!el.classList.contains("single_add_to_cart_button")) return false;
+      if (
+        el.disabled ||
+        el.classList.contains("disabled") ||
+        el.classList.contains("wc-variation-selection-needed") ||
+        el.classList.contains("wc-variation-is-unavailable")
+      ) {
+        return false;
+      }
+      return true;
+    }
+
     function isCheckoutTriggerElement(el) {
       if (!el) return false;
+      if (el.id === "place_order") return true;
+      if (el.getAttribute && el.getAttribute("name") === "woocommerce_checkout_place_order") {
+        return true;
+      }
+      // On Upedia, clicking an enabled product "Register now" / "التسجيل" button redirects straight to checkout
+      if (isEnabledProductRegisterBtn(el)) {
+        return true;
+      }
+
       var href = (el.getAttribute && el.getAttribute("href")) || "";
       if (href && isCheckoutPath(href)) return true;
 
       var cls = String(el.className || "").toLowerCase();
-      if (cls.indexOf("checkout-button") !== -1 || cls.indexOf("wc-forward-checkout") !== -1) {
+      if (
+        cls.indexOf("checkout-button") !== -1 ||
+        cls.indexOf("wc-forward-checkout") !== -1 ||
+        cls.indexOf("lp-button-checkout") !== -1 ||
+        (/\\bcheckout\\b/.test(cls) &&
+          el.closest &&
+          el.closest(".woocommerce-mini-cart__buttons, .wc-proceed-to-checkout, .widget_shopping_cart_content"))
+      ) {
+        return true;
+      }
+
+      if (
+        el.closest &&
+        el.closest(".wc-proceed-to-checkout, .woocommerce-checkout-payment, #payment") &&
+        !/terms|privacy|refund|policy/i.test(href)
+      ) {
         return true;
       }
 
@@ -1557,6 +1687,12 @@ function transformUpediaHtml(
 
     document.addEventListener("DOMContentLoaded", function () {
       notifyParent();
+      // Defense-in-depth: if an embedded WooCommerce/LearnPress checkout form ever renders inline, show demo modal
+      try {
+        if (document.querySelector("form.woocommerce-checkout, form.lp-checkout-form, #place_order")) {
+          notifyCheckoutBlocked();
+        }
+      } catch (e) {}
       try {
         var titleEl = document.querySelector("title");
         if (titleEl && typeof MutationObserver !== "undefined") {
@@ -1584,16 +1720,35 @@ function transformUpediaHtml(
       });
     }
 
-    // 6. Intercept form submissions to checkout
+    // 6. Intercept form submissions to checkout or direct-checkout product registration
     document.addEventListener(
       "submit",
       function (e) {
         var form = e.target;
         if (!form || !form.getAttribute) return;
         var action = form.getAttribute("action") || "";
-        if (isCheckoutPath(action) || (form.classList && form.classList.contains("woocommerce-checkout"))) {
+        var formName = String(form.getAttribute("name") || "").toLowerCase();
+        var isCheckoutForm =
+          isCheckoutPath(action) ||
+          formName === "checkout" ||
+          form.id === "order_review" ||
+          (form.classList &&
+            (form.classList.contains("woocommerce-checkout") ||
+              form.classList.contains("lp-checkout-form")));
+        var isProductRegisterForm =
+          form.classList &&
+          form.classList.contains("cart") &&
+          Boolean(
+            form.querySelector(
+              "button.single_add_to_cart_button:not(.disabled):not([disabled]):not(.wc-variation-selection-needed)"
+            )
+          );
+        if (isCheckoutForm || isProductRegisterForm) {
           e.preventDefault();
           e.stopPropagation();
+          if (typeof e.stopImmediatePropagation === "function") {
+            e.stopImmediatePropagation();
+          }
           notifyCheckoutBlocked();
         }
       },
@@ -1634,7 +1789,7 @@ function transformUpediaHtml(
         try {
           var parsed = new URL(rawHref, window.location.origin);
 
-          if (isCheckoutPath(parsed.pathname)) {
+          if (isCheckoutPath(parsed.pathname + (parsed.search || ""))) {
             e.preventDefault();
             e.stopPropagation();
             if (typeof e.stopImmediatePropagation === "function") {
@@ -1841,10 +1996,20 @@ export async function handleUpediaApiProxy(
   const reqUrl = new URL(request.url);
   const { origin: requestOrigin, host: requestHost } = getRequestOrigin(request);
 
-  if (
-    reqUrl.searchParams.get("wc-ajax")?.toLowerCase() === "checkout" ||
-    /\/wc\/store\/v1\/checkout(?:\/|$)/i.test(upstreamPathname)
-  ) {
+  const wcAjaxAction = (reqUrl.searchParams.get("wc-ajax") || "").toLowerCase();
+  const queryAdminAction = (reqUrl.searchParams.get("action") || "").toLowerCase();
+  const isBlockedCheckoutApi =
+    isCheckoutPathServer(`${upstreamPathname}${reqUrl.search}`) ||
+    wcAjaxAction === "checkout" ||
+    /^wc_stripe_(?:create_order|create_payment_intent|create_and_confirm_setup_intent|express_checkout_)/.test(
+      wcAjaxAction,
+    ) ||
+    /\/(?:wc\/store\/v1|lp\/v1)\/checkout(?:\/|$)/i.test(upstreamPathname) ||
+    /\/(?:ar\/)?wc-api(?:\/|$)/i.test(upstreamPathname) ||
+    queryAdminAction === "learnpress_checkout" ||
+    queryAdminAction === "woocommerce_checkout";
+
+  if (isBlockedCheckoutApi) {
     return NextResponse.json(
       { demoBlocked: true, result: "failure", messages: "Checkout is disabled in demo mode." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
@@ -1855,6 +2020,35 @@ export async function handleUpediaApiProxy(
   const method = request.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";
   const bodyBuffer = hasBody ? await request.arrayBuffer() : undefined;
+
+  // Block checkout actions submitted inside admin-ajax.php POST bodies
+  if (
+    bodyBuffer &&
+    bodyBuffer.byteLength > 0 &&
+    /\/admin-ajax\.php$/i.test(upstreamPathname)
+  ) {
+    const ct = (request.headers.get("content-type") || "").toLowerCase();
+    if (
+      ct.includes("application/x-www-form-urlencoded") ||
+      ct.includes("multipart/form-data") ||
+      ct.includes("text/plain")
+    ) {
+      const bodyText = new TextDecoder().decode(bodyBuffer);
+      if (
+        /(?:^|[&;\s"'])action=(?:learnpress_checkout|woocommerce_checkout|wc_stripe_create_order)(?:&|$)/i.test(
+          bodyText,
+        ) ||
+        /name="action"[\r\n\s]+(?:learnpress_checkout|woocommerce_checkout|wc_stripe_create_order)/i.test(
+          bodyText,
+        )
+      ) {
+        return NextResponse.json(
+          { demoBlocked: true, result: "failure", messages: "Checkout is disabled in demo mode." },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
+  }
 
   const forwardHeaders = new Headers();
   request.headers.forEach((value, key) => {
@@ -2006,7 +2200,7 @@ export async function handleUpediaPageRequest(
 
   // 4. Top-level browser GET -> Serve persistent Host Shell (EraCoda top bar + live iframe + Voice Agent)
   if (!isFrameRequest && method === "GET") {
-    const isCheckoutRoute = isCheckoutPathServer(localPath);
+    const isCheckoutRoute = isCheckoutPathServer(`${localPath}${cleanSearch}`);
     const effectivePath = isCheckoutRoute
       ? locale === "ar"
         ? "/ar/courses"
@@ -2030,16 +2224,16 @@ export async function handleUpediaPageRequest(
   }
 
   // 5. Never proxy checkout pages inside the iframe either
-  if (isCheckoutPathServer(localPath)) {
+  if (isCheckoutPathServer(`${localPath}${cleanSearch}`)) {
     if (method !== "GET") {
       return NextResponse.json(
         { demoBlocked: true, error: "Checkout is disabled in demo mode" },
         { status: 403, headers: { "Cache-Control": "no-store" } },
       );
     }
-    const fallbackUrl = locale === "ar" ? "/ar/courses?__frame=1" : "/courses?__frame=1";
+    const returnUrl = resolveSafeReturnFrameUrl(request, requestOrigin, locale);
     return new NextResponse(
-      `<!DOCTYPE html><html><body><script>try{window.parent.postMessage({type:"upedia-demo-checkout-blocked",lang:${JSON.stringify(locale)}},"*");history.back();}catch(e){window.location.replace(${JSON.stringify(fallbackUrl)});}</script></body></html>`,
+      `<!DOCTYPE html><html><body><script>try{window.parent.postMessage({type:"upedia-demo-checkout-blocked",lang:${JSON.stringify(locale)}},"*");}catch(e){}window.location.replace(${JSON.stringify(returnUrl)});</script></body></html>`,
       {
         status: 200,
         headers: {
@@ -2119,21 +2313,26 @@ export async function handleUpediaPageRequest(
       }
     }
 
-    // Handle 3xx redirects (e.g. /cart/ -> /courses/, post-Add-to-Cart redirect)
+    // Handle 3xx redirects (e.g. /cart/ -> /courses/ or /cart/ -> /checkout/ when cart has items)
     if (upstreamRes.status >= 300 && upstreamRes.status < 400) {
       const rawLoc = upstreamRes.headers.get("location");
       if (rawLoc) {
         if (isCheckoutPathServer(rawLoc)) {
-          const fallbackUrl =
-            locale === "ar" ? "/ar/courses?__frame=1" : "/courses?__frame=1";
+          const blockedLang: "ar" | "en" =
+            /^https?:\/\/[^/]+\/ar(?:\/|$)|^\/ar(?:\/|$)/i.test(rawLoc)
+              ? "ar"
+              : locale;
+          const returnUrl = resolveSafeReturnFrameUrl(
+            request,
+            requestOrigin,
+            blockedLang,
+          );
+          responseHeaders.set("Content-Type", "text/html; charset=utf-8");
           return new NextResponse(
-            `<!DOCTYPE html><html><body><script>try{window.parent.postMessage({type:"upedia-demo-checkout-blocked",lang:${JSON.stringify(locale)}},"*");}catch(e){}window.location.replace(${JSON.stringify(fallbackUrl)});</script></body></html>`,
+            `<!DOCTYPE html><html><body><script>try{window.parent.postMessage({type:"upedia-demo-checkout-blocked",lang:${JSON.stringify(blockedLang)}},"*");}catch(e){}window.location.replace(${JSON.stringify(returnUrl)});</script></body></html>`,
             {
               status: 200,
-              headers: {
-                "Content-Type": "text/html; charset=utf-8",
-                "Cache-Control": "no-store, no-cache, must-revalidate",
-              },
+              headers: responseHeaders,
             },
           );
         }

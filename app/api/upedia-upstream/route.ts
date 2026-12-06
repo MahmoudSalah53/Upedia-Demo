@@ -3,6 +3,7 @@ import {
   UPEDIA_UPSTREAM,
   appendUpstreamCookies,
   filterUpstreamCookies,
+  isCheckoutPathServer,
 } from "@/lib/upedia-proxy";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,18 @@ async function handleProxy(request: Request): Promise<Response> {
     !ALLOWED_HOSTS.has(targetUrl.hostname)
   ) {
     return NextResponse.json({ error: "Host not allowed" }, { status: 403 });
+  }
+
+  if (
+    isCheckoutPathServer(`${targetUrl.pathname}${targetUrl.search}`) ||
+    /\/wp-json\/(?:wc\/store\/v1|lp\/v1)\/checkout(?:\/|$)/i.test(
+      targetUrl.pathname,
+    )
+  ) {
+    return NextResponse.json(
+      { demoBlocked: true, result: "failure" },
+      { status: 403 },
+    );
   }
 
   const method = request.method.toUpperCase();
