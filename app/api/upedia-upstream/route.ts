@@ -3,7 +3,7 @@ import {
   UPEDIA_UPSTREAM,
   appendUpstreamCookies,
   filterUpstreamCookies,
-  isCheckoutPathServer,
+  getDemoBlockedReasonServer,
 } from "@/lib/upedia-proxy";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,10 @@ const SKIP_REQUEST_HEADERS = new Set([
 async function handleProxy(request: Request): Promise<Response> {
   const reqUrl = new URL(request.url);
 
-  if (reqUrl.searchParams.get("blocked") === "checkout") {
+  if (
+    reqUrl.searchParams.get("blocked") === "checkout" ||
+    reqUrl.searchParams.get("blocked") === "auth"
+  ) {
     return NextResponse.json(
       { demoBlocked: true, result: "failure" },
       { status: 403 },
@@ -58,7 +61,8 @@ async function handleProxy(request: Request): Promise<Response> {
   }
 
   if (
-    isCheckoutPathServer(`${targetUrl.pathname}${targetUrl.search}`) ||
+    getDemoBlockedReasonServer(`${targetUrl.pathname}${targetUrl.search}`) !==
+      null ||
     /\/wp-json\/(?:wc\/store\/v1|lp\/v1)\/checkout(?:\/|$)/i.test(
       targetUrl.pathname,
     )

@@ -26,7 +26,7 @@ declare global {
       | { ok: boolean; reason?: string }
       | boolean;
     __upediaRefreshCart?: () => boolean;
-    __showEraCodaCheckoutModal?: (lang?: string) => void;
+    __showEraCodaCheckoutModal?: (lang?: string, reason?: "checkout" | "auth") => void;
     __upediaCurrentUrl?: string;
   }
 }
@@ -159,8 +159,34 @@ async function callUpediaRpcServer(
   return (await res.json()) as Record<string, unknown>;
 }
 
+function isAuthTarget(page?: string, url?: string): boolean {
+  const normalizedPage = String(page || "").trim().toLowerCase();
+  if (
+    normalizedPage === "login" ||
+    normalizedPage === "signin" ||
+    normalizedPage === "sign-in" ||
+    normalizedPage === "register" ||
+    normalizedPage === "signup" ||
+    normalizedPage === "sign-up" ||
+    normalizedPage === "account" ||
+    normalizedPage === "my-account" ||
+    normalizedPage === "profile"
+  ) {
+    return true;
+  }
+  const raw = String(url || "");
+  return (
+    /(?:^|\/)(?:ar\/)?(?:login|signin|sign-in|register|signup|sign-up|account|my-account|user-account|user-login|user-register|forgot-password|reset-password|lost-password|lp-profile|wp-login\.php|wp-register\.php)(?:\/|\?|#|$)/i.test(
+      raw,
+    ) ||
+    /[?&](?:loginSocial|action=(?:register|lostpassword|rp|resetpass))(?:=|&|$)/i.test(
+      raw,
+    )
+  );
+}
+
 function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
-  mode: "checkout" | "cart" | "url";
+  mode: "checkout" | "auth" | "cart" | "url";
   url?: string;
   lang: "ar" | "en";
 } {
@@ -177,6 +203,10 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
 
   if (isCheckoutTarget(page, rawUrl)) {
     return { mode: "checkout", lang };
+  }
+
+  if (isAuthTarget(page, rawUrl)) {
+    return { mode: "auth", lang };
   }
 
   if (page === "cart" || /(?:^|\/)(?:ar\/)?cart(?:\/|\?|#|$)/i.test(rawUrl)) {
@@ -249,14 +279,19 @@ export const rpcHandlers = {
       const resolved = resolveUpediaNavigateUrl(payload);
       console.log("[NAVIGATE RPC] Resolved:", resolved, "from payload:", payload);
 
-      if (resolved.mode === "checkout") {
+      if (resolved.mode === "checkout" || resolved.mode === "auth") {
+        const blockReason = resolved.mode === "auth" ? "auth" : "checkout";
         if (typeof window !== "undefined") {
           try {
             window.parent?.postMessage(
-              { type: "upedia-demo-checkout-blocked", lang: resolved.lang },
+              {
+                type: "upedia-demo-checkout-blocked",
+                lang: resolved.lang,
+                reason: blockReason,
+              },
               "*",
             );
-            window.__showEraCodaCheckoutModal?.(resolved.lang);
+            window.__showEraCodaCheckoutModal?.(resolved.lang, blockReason);
           } catch {
             // ignore
           }
@@ -265,9 +300,13 @@ export const rpcHandlers = {
           ok: false,
           reason: "demo_mode",
           message:
-            resolved.lang === "ar"
-              ? "هذه بيئة عرض وتجربة تقنية فقط ولا يمكن إتمام الدفع أو الاشتراك هنا. للتسجيل الفعلي يُرجى زيارة الموقع الرسمي لأكاديمية يوبيديا upediaacademy.com."
-              : "This is a technical demo environment by EraCoda. Real checkout is disabled — please visit upediaacademy.com to enroll.",
+            blockReason === "auth"
+              ? resolved.lang === "ar"
+                ? "هذه بيئة عرض وتجربة تقنية فقط ولا يمكن تسجيل الدخول أو إنشاء حساب هنا. يُرجى زيارة الموقع الرسمي لأكاديمية يوبيديا upediaacademy.com."
+                : "This is a technical demo environment by EraCoda. Login and registration are disabled — please visit upediaacademy.com."
+              : resolved.lang === "ar"
+                ? "هذه بيئة عرض وتجربة تقنية فقط ولا يمكن إتمام الدفع أو الاشتراك هنا. للتسجيل الفعلي يُرجى زيارة الموقع الرسمي لأكاديمية يوبيديا upediaacademy.com."
+                : "This is a technical demo environment by EraCoda. Real checkout is disabled — please visit upediaacademy.com to enroll.",
         });
       }
 
