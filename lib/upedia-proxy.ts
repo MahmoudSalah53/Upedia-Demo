@@ -1350,7 +1350,7 @@ export function buildHostShellHtml(
     (function () {
       if (!window.__epTabAuthorized) return;
       var s = document.createElement("script");
-      s.src = "/page-automation.js?v=1";
+      s.src = "/page-automation.js?v=2";
       s.setAttribute("data-lk-sandbox-id", window.location.origin);
       document.body.appendChild(s);
     })();
@@ -1826,7 +1826,7 @@ function transformUpediaHtml(
       window.addEventListener("DOMContentLoaded", function () {
         if (!document.querySelector('script[src^="/page-automation.js"]')) {
           var s = document.createElement("script");
-          s.src = "/page-automation.js?v=1";
+          s.src = "/page-automation.js?v=2";
           s.setAttribute("data-lk-sandbox-id", window.location.origin);
           document.body.appendChild(s);
         }

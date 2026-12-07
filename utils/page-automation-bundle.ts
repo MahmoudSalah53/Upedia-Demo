@@ -22,6 +22,13 @@ import {
   setUrlChangeCallback,
   collectDOMSnapshot,
 } from "./regenAndDiff";
+import {
+  openProduct,
+  selectOptions,
+  startRegistration,
+  getPageState,
+  exposeKhalidConsoleHelpers,
+} from "./khalidRpc";
 
 void serializerInstance;
 
@@ -418,6 +425,26 @@ async function executeAction(
         return { success: false, error: "No URL provided" };
       }
 
+      case "open_product": {
+        const res = await openProduct(data);
+        return { success: res.ok, ...res };
+      }
+
+      case "select_options": {
+        const res = await selectOptions(data);
+        return { success: res.ok, ...res };
+      }
+
+      case "start_registration": {
+        const res = await startRegistration(data);
+        return { success: res.ok, ...res };
+      }
+
+      case "get_page_state": {
+        const state = getPageState();
+        return { success: true, ok: true, state };
+      }
+
       case "open_mat_select": {
         const success = SiteAutomation.open_mat_select(data.jsId as string);
         return { success, error: success ? undefined : "Element not found" };
@@ -577,6 +604,7 @@ window.__voiceAgentPageAutomation = {
   collectDOM,
   executeAction,
 };
+exposeKhalidConsoleHelpers();
 
 function createIframeEmbed(): void {
   if (!sandboxIdAttribute) return;
@@ -707,14 +735,18 @@ function createIframeEmbed(): void {
             );
           }
 
-          if (action === "open_cart" || action === "close_panel") {
+          if (
+            action === "open_cart" ||
+            action === "close_panel" ||
+            action === "get_page_state"
+          ) {
             // Avoid redundant DOM pushes
-          } else if (action === "navigate") {
+          } else if (action === "navigate" || action === "open_product") {
             setTimeout(() => {
               const domData = collectDOM();
               lastDOMSnapshot = domData;
               sendDOMToIframe(domData);
-            }, 1800);
+            }, 600);
           } else {
             setTimeout(() => {
               const domData = collectDOM();

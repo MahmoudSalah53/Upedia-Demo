@@ -133,6 +133,34 @@ function AgentClient({ appConfig }: EmbedFixedAgentClientProps) {
   useRpcMethod({
     room,
     popupOpen,
+    methodName: "open_product",
+    handler: rpcHandlers.open_product,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "select_options",
+    handler: rpcHandlers.select_options,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "start_registration",
+    handler: rpcHandlers.start_registration,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "get_page_state",
+    handler: rpcHandlers.get_page_state,
+  });
+
+  useRpcMethod({
+    room,
+    popupOpen,
     methodName: "navigate",
     handler: rpcHandlers.navigate,
   });

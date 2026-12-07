@@ -5,6 +5,12 @@
 
 import type { RpcInvocationData } from "livekit-client";
 import SiteAutomation from "@/utils/siteAutomation";
+import {
+  openProduct as localOpenProduct,
+  selectOptions as localSelectOptions,
+  startRegistration as localStartRegistration,
+  getPageState as localGetPageState,
+} from "@/utils/khalidRpc";
 
 declare global {
   interface Window {
@@ -185,12 +191,39 @@ function isAuthTarget(page?: string, url?: string): boolean {
   );
 }
 
+function formatKhalidRpcReply(
+  raw: Record<string, unknown> | null | undefined,
+  defaultError: string,
+): string {
+  const rec = raw && typeof raw === "object" ? raw : {};
+  const isOk = rec.ok === true && !rec.error;
+  if (isOk) {
+    const out: Record<string, unknown> = { ok: true };
+    if (rec.state !== undefined) out.state = rec.state;
+    if (rec.modal_open !== undefined) out.modal_open = rec.modal_open;
+    if (rec.demo_mode !== undefined) out.demo_mode = rec.demo_mode;
+    return JSON.stringify(out);
+  }
+  const error =
+    String(rec.error || rec.reason || defaultError).trim() || defaultError;
+  const message =
+    typeof rec.message === "string" && rec.message.trim()
+      ? rec.message.trim()
+      : undefined;
+  return JSON.stringify({
+    ok: false,
+    error,
+    ...(message ? { message } : {}),
+  });
+}
+
 function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
-  mode: "checkout" | "auth" | "cart" | "url";
+  mode: "checkout" | "auth" | "cart" | "product" | "url";
   url?: string;
   lang: "ar" | "en";
 } {
-  const rawUrl = String(payload.url ?? payload.route ?? "").trim();
+  const rawPath = String(payload.path ?? "").trim();
+  const rawUrl = String(payload.url ?? rawPath ?? payload.route ?? "").trim();
   const page = String(payload.page ?? "").trim().toLowerCase();
   const explicitLang = String(payload.lang ?? payload.language ?? "").trim().toLowerCase();
   const lang: "ar" | "en" =
@@ -198,18 +231,18 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
       ? "ar"
       : explicitLang === "en"
         ? "en"
-        : detectActiveLang(rawUrl);
+        : detectActiveLang(rawPath || rawUrl);
   const prefix = lang === "ar" ? "/ar" : "";
 
-  if (isCheckoutTarget(page, rawUrl)) {
+  if (isCheckoutTarget(page, rawPath || rawUrl)) {
     return { mode: "checkout", lang };
   }
 
-  if (isAuthTarget(page, rawUrl)) {
+  if (isAuthTarget(page, rawPath || rawUrl)) {
     return { mode: "auth", lang };
   }
 
-  if (page === "cart" || /(?:^|\/)(?:ar\/)?cart(?:\/|\?|#|$)/i.test(rawUrl)) {
+  if (page === "cart" || /(?:^|\/)(?:ar\/)?cart(?:\/|\?|#|$)/i.test(rawPath || rawUrl)) {
     return { mode: "cart", url: `${prefix}/cart/`, lang };
   }
 
@@ -241,10 +274,23 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
     return { mode: "url", url: `${prefix}/stories/`, lang };
   }
 
-  if (page === "product" || page === "course") {
-    const slug = String(payload.slug || "").trim().replace(/^\/+|\/+$/g, "");
+  if (
+    page === "product" ||
+    page === "course" ||
+    /^\/(?:ar\/)?product\/[^/?#]+/i.test(rawPath)
+  ) {
+    if (/^\/(?:ar\/)?product\/[^/?#]+/i.test(rawPath)) {
+      return { mode: "product", url: rawPath, lang };
+    }
+    const slug = String(payload.slug || payload.id || "")
+      .trim()
+      .replace(/^\/+|\/+$/g, "");
     if (slug) {
-      return { mode: "url", url: `${prefix}/product/${encodeURIComponent(slug)}/`, lang };
+      return {
+        mode: "product",
+        url: `${prefix}/product/${encodeURIComponent(slug)}`,
+        lang,
+      };
     }
   }
 
@@ -265,6 +311,10 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
     return { mode: "url", url: target, lang };
   }
 
+  if (rawPath) {
+    return { mode: "url", url: rawPath, lang };
+  }
+
   if (rawUrl) {
     return { mode: "url", url: rawUrl, lang };
   }
@@ -273,11 +323,104 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
 }
 
 export const rpcHandlers = {
+  open_product: async (data: RpcInvocationData): Promise<string> => {
+    try {
+      const payload = parsePayload(data);
+      console.log("[OPEN_PRODUCT RPC] Payload:", payload);
+      const res = await runParentAction("open_product", payload, async () => {
+        return (await localOpenProduct(payload)) as unknown as Record<string, unknown>;
+      });
+      return formatKhalidRpcReply(res, "navigation_failed");
+    } catch (error) {
+      console.error("[OPEN_PRODUCT RPC] Error:", error);
+      return JSON.stringify({
+        ok: false,
+        error: "navigation_failed",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
+
+  select_options: async (data: RpcInvocationData): Promise<string> => {
+    try {
+      const payload = parsePayload(data);
+      console.log("[SELECT_OPTIONS RPC] Payload:", payload);
+      const res = await runParentAction("select_options", payload, async () => {
+        return (await localSelectOptions(payload)) as unknown as Record<string, unknown>;
+      });
+      return formatKhalidRpcReply(res, "selection_failed");
+    } catch (error) {
+      console.error("[SELECT_OPTIONS RPC] Error:", error);
+      return JSON.stringify({
+        ok: false,
+        error: "selection_failed",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
+
+  start_registration: async (data: RpcInvocationData): Promise<string> => {
+    try {
+      const payload = parsePayload(data);
+      console.log("[START_REGISTRATION RPC] Payload:", payload);
+      const res = await runParentAction("start_registration", payload, async () => {
+        return (await localStartRegistration(payload)) as unknown as Record<string, unknown>;
+      });
+      return formatKhalidRpcReply(res, "registration_failed");
+    } catch (error) {
+      console.error("[START_REGISTRATION RPC] Error:", error);
+      return JSON.stringify({
+        ok: false,
+        error: "registration_failed",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
+
+  get_page_state: async (): Promise<string> => {
+    try {
+      const res = await runParentAction("get_page_state", {}, () => ({
+        ok: true,
+        state: localGetPageState(),
+      }));
+      if (res && typeof res === "object" && res.state && typeof res.state === "object") {
+        return JSON.stringify(res.state);
+      }
+      return JSON.stringify({
+        path: "/",
+        url: typeof window !== "undefined" ? window.location.origin : "",
+        page_type: "other",
+        title: "Upedia Academy",
+      });
+    } catch (error) {
+      console.error("[GET_PAGE_STATE RPC] Error:", error);
+      return JSON.stringify({
+        ok: false,
+        error: "state_unavailable",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
+
   navigate: async (data: RpcInvocationData): Promise<string> => {
     try {
       const payload = parsePayload(data);
       const resolved = resolveUpediaNavigateUrl(payload);
       console.log("[NAVIGATE RPC] Resolved:", resolved, "from payload:", payload);
+
+      if (resolved.mode === "product" && resolved.url) {
+        const res = await runParentAction(
+          "open_product",
+          { ...payload, path: resolved.url },
+          async () => {
+            return (await localOpenProduct({
+              ...payload,
+              path: resolved.url,
+            })) as unknown as Record<string, unknown>;
+          },
+        );
+        return formatKhalidRpcReply(res, "navigation_failed");
+      }
 
       if (resolved.mode === "checkout" || resolved.mode === "auth") {
         const blockReason = resolved.mode === "auth" ? "auth" : "checkout";
