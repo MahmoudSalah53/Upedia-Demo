@@ -48,6 +48,9 @@ export interface CategoryProductItem {
   name: string;
   path: string;
   price: string;
+  tags?: string[];
+  description?: string;
+  details?: string[];
 }
 
 export interface KhalidPageState {
@@ -57,6 +60,7 @@ export interface KhalidPageState {
   title: string;
   product?: ProductPageDetails;
   products?: CategoryProductItem[];
+  active_filter?: string;
   demo_checkout_modal_open?: boolean;
 }
 
@@ -444,6 +448,91 @@ function readCategoryProducts(doc: Document): CategoryProductItem[] {
   return items;
 }
 
+function readStaticHomepageCourses(doc: Document): {
+  activeFilter: string;
+  products: CategoryProductItem[];
+} {
+  const activeBtn = doc.querySelector<HTMLButtonElement>(".filter button.on");
+  const activeFilter = activeBtn?.dataset?.f || "all";
+  const cards = doc.querySelectorAll<HTMLElement>("#cards .card");
+  const products: CategoryProductItem[] = [];
+
+  for (const card of Array.from(cards)) {
+    const name = extractCleanText(card.querySelector("h3"));
+    if (!name) continue;
+    const id = slugifyId(name);
+    const tags = Array.from(card.querySelectorAll(".tags .tag")).map((t) =>
+      extractCleanText(t),
+    );
+    const description = extractCleanText(card.querySelector("p"));
+    const details = Array.from(card.querySelectorAll(".meta li")).map((li) =>
+      extractCleanText(li).replace(/^✓\s*/, ""),
+    );
+    products.push({
+      id,
+      name,
+      path: `/#programmes`,
+      price: "",
+      tags,
+      description,
+      details,
+    });
+  }
+
+  return { activeFilter, products };
+}
+
+function findStaticCourseCard(
+  doc: Document,
+  payload: Record<string, unknown>,
+): HTMLElement | null {
+  const cards = Array.from(doc.querySelectorAll<HTMLElement>("#cards .card"));
+  if (cards.length === 0) return null;
+
+  const rawQuery = [
+    payload.id,
+    payload.slug,
+    payload.title,
+    payload.program,
+    payload.path,
+  ]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean)
+    .join(" ");
+
+  const normQuery = normalizeToken(
+    rawQuery.replace(/^\/(?:ar\/)?product\//i, "").replace(/-english$/i, ""),
+  );
+  if (!normQuery) return null;
+
+  // Exact or substring match against card title
+  for (const card of cards) {
+    const titleTok = normalizeToken(extractCleanText(card.querySelector("h3")));
+    if (
+      titleTok === normQuery ||
+      normQuery.includes(titleTok) ||
+      titleTok.includes(normQuery)
+    ) {
+      return card;
+    }
+  }
+
+  // Keyword match (e.g. "private-conversation-english" -> "Conversation")
+  const keywords = rawQuery
+    .toLowerCase()
+    .split(/[^a-z0-9\u0600-\u06ff]+/)
+    .filter((w) => w.length >= 3 && !["product", "english", "course", "private", "semi", "native"].includes(w));
+
+  for (const card of cards) {
+    const cardText = normalizeToken(extractCleanText(card.querySelector("h3")));
+    if (keywords.some((kw) => cardText.includes(normalizeToken(kw)))) {
+      return card;
+    }
+  }
+
+  return null;
+}
+
 // ============================================================================
 // 4. get_page_state
 // ============================================================================
@@ -457,7 +546,7 @@ export function getPageState(): KhalidPageState {
     .trim();
   const modalOpen = isDemoCheckoutModalOpen();
 
-  if (/^\/(?:ar\/)?product\/[^/?#]+/i.test(path) && doc) {
+  if (/^\/(?:ar\/)?product\/[^/?#]+/i.test(path) && doc && doc.querySelector("h1.product_title")) {
     const product = readProductDetails(doc, path);
     return {
       path,
@@ -469,7 +558,7 @@ export function getPageState(): KhalidPageState {
     };
   }
 
-  if (/^\/(?:ar\/)?(?:product-category\/|courses(?:\/|$))/i.test(path) && doc) {
+  if (/^\/(?:ar\/)?(?:product-category\/|courses(?:\/|$))/i.test(path) && doc && doc.querySelector("li.product")) {
     const heading = extractCleanText(doc.querySelector("h1")) || rawTitle;
     return {
       path,
@@ -477,6 +566,19 @@ export function getPageState(): KhalidPageState {
       page_type: "category",
       title: heading,
       products: readCategoryProducts(doc),
+      ...(modalOpen ? { demo_checkout_modal_open: true } : {}),
+    };
+  }
+
+  if (doc && doc.querySelector("#cards .card")) {
+    const { activeFilter, products } = readStaticHomepageCourses(doc);
+    return {
+      path,
+      url,
+      page_type: "home",
+      title: rawTitle || "Upedia Academy",
+      active_filter: activeFilter,
+      products,
       ...(modalOpen ? { demo_checkout_modal_open: true } : {}),
     };
   }
@@ -528,6 +630,47 @@ export async function openProduct(
   }
 
   targetPath = normalizePath(targetPath);
+
+  // Static homepage mode (no iframe / WooCommerce product routes): focus the matching course card
+  const { frame, doc: liveDoc } = getLiveFrame();
+  if (!frame && liveDoc && liveDoc.querySelector("#cards .card")) {
+    const matchedCard = findStaticCourseCard(liveDoc, payload);
+    if (!matchedCard) {
+      return {
+        ok: false,
+        error: "not_allowed",
+        message: "Path must start with /product/",
+      };
+    }
+
+    if (matchedCard.style.display === "none") {
+      const allBtn = liveDoc.querySelector<HTMLButtonElement>('.filter button[data-f="all"]');
+      allBtn?.click();
+      await sleep(120);
+    }
+
+    const programmesSection = liveDoc.getElementById("programmes");
+    programmesSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    matchedCard.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+
+    const prevShadow = matchedCard.style.boxShadow;
+    const prevBorder = matchedCard.style.borderColor;
+    matchedCard.style.borderColor = "#FFC83D";
+    matchedCard.style.boxShadow = "0 0 0 3px rgba(255, 200, 61, 0.45)";
+    setTimeout(() => {
+      matchedCard.style.borderColor = prevBorder;
+      matchedCard.style.boxShadow = prevShadow;
+    }, 2800);
+
+    return {
+      ok: true,
+      state: getPageState(),
+    };
+  }
 
   // Strict allowlist: must start with /product/ (or /ar/product/)
   if (!/^\/(?:ar\/)?product\/[^/?#]+$/i.test(targetPath)) {
@@ -644,6 +787,46 @@ export async function selectOptions(
       "form.variations_form table.variations select, form.variations_form select[name^='attribute_']",
     ),
   );
+
+  // Static homepage fallback: support audience filter buttons (.filter button[data-f])
+  if ((!form || selects.length === 0) && doc.querySelector(".filter button[data-f]")) {
+    const rawFilter = String(
+      (payload.selections as Record<string, unknown> | undefined)?.audience ??
+        (payload.selections as Record<string, unknown> | undefined)?.category ??
+        (payload.selections as Record<string, unknown> | undefined)?.levels ??
+        payload.audience ??
+        payload.filter ??
+        payload.level ??
+        "",
+    )
+      .trim()
+      .toLowerCase();
+
+    const filterMap: Record<string, string> = {
+      all: "all",
+      "all courses": "all",
+      adults: "a",
+      "professional adults": "a",
+      a: "a",
+      teens: "t",
+      t: "t",
+      kids: "k",
+      k: "k",
+    };
+
+    const targetCode = filterMap[rawFilter];
+    if (targetCode) {
+      const btn = doc.querySelector<HTMLButtonElement>(
+        `.filter button[data-f="${targetCode}"]`,
+      );
+      if (btn) {
+        doc.getElementById("programmes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        btn.click();
+        await sleep(150);
+        return { ok: true, state: getPageState() };
+      }
+    }
+  }
 
   if (!form || selects.length === 0) {
     return {
@@ -857,6 +1040,21 @@ export async function startRegistration(
   }
 
   const stateBefore = getPageState();
+
+  // Static homepage fallback: scroll smoothly to #start (AI Placement Test / Demo booking)
+  if (!doc.querySelector("form.variations_form") && doc.getElementById("start")) {
+    const startSection = doc.getElementById("start");
+    startSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return {
+      ok: true,
+      state: {
+        ...stateBefore,
+        path: "/#start",
+        page_type: "registration",
+      },
+    };
+  }
+
   if (stateBefore.page_type !== "product" || !stateBefore.product) {
     return {
       ok: false,

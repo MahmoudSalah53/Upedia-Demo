@@ -246,32 +246,44 @@ function resolveUpediaNavigateUrl(payload: Record<string, unknown>): {
     return { mode: "cart", url: `${prefix}/cart/`, lang };
   }
 
+  if (rawUrl.startsWith("#") || rawPath.startsWith("#")) {
+    return { mode: "url", url: rawUrl || rawPath, lang };
+  }
+
   if (page === "home") {
-    return { mode: "url", url: prefix ? `${prefix}/` : "/", lang };
+    return { mode: "url", url: "#top", lang };
   }
 
-  if (page === "courses" || page === "shop") {
-    return { mode: "url", url: `${prefix}/courses/`, lang };
+  if (page === "courses" || page === "shop" || page === "programmes" || page === "programs") {
+    return { mode: "url", url: "#programmes", lang };
   }
 
-  if (page === "try_demo" || page === "demo") {
-    return { mode: "url", url: `${prefix}/try-demo/`, lang };
+  if (page === "try_demo" || page === "demo" || page === "start" || page === "placement_test") {
+    return { mode: "url", url: "#start", lang };
   }
 
-  if (page === "subscribe") {
-    return { mode: "url", url: `${prefix}/subscribe/`, lang };
+  if (page === "method" || page === "why") {
+    return { mode: "url", url: "#method", lang };
   }
 
-  if (page === "about" || page === "about_us") {
-    return { mode: "url", url: `${prefix}/about-us/`, lang };
+  if (page === "upedian_method") {
+    return { mode: "url", url: "#upedian-method", lang };
   }
 
-  if (page === "contact" || page === "contact_us") {
-    return { mode: "url", url: `${prefix}/contact/`, lang };
+  if (page === "tutors" || page === "teachers") {
+    return { mode: "url", url: "#tutors", lang };
+  }
+
+  if (page === "ambassadors") {
+    return { mode: "url", url: "#ambassadors", lang };
+  }
+
+  if (page === "faq" || page === "faqs") {
+    return { mode: "url", url: "#faq", lang };
   }
 
   if (page === "stories" || page === "reviews") {
-    return { mode: "url", url: `${prefix}/stories/`, lang };
+    return { mode: "url", url: "#reviews", lang };
   }
 
   if (

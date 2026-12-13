@@ -1,27 +1,11 @@
-import { handleUpediaPageRequest } from "@/lib/upedia-proxy";
+import { handleStaticUpediaHomeRequest } from "@/lib/upedia-static-home";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ slug?: string[] }> },
-) {
-  const { slug } = await context.params;
-  return handleUpediaPageRequest(request, slug);
+export async function GET() {
+  return handleStaticUpediaHomeRequest();
 }
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ slug?: string[] }> },
-) {
-  const { slug } = await context.params;
-  return handleUpediaPageRequest(request, slug);
-}
-
-export async function HEAD(
-  request: Request,
-  context: { params: Promise<{ slug?: string[] }> },
-) {
-  const { slug } = await context.params;
-  return handleUpediaPageRequest(request, slug);
+export async function HEAD() {
+  return handleStaticUpediaHomeRequest();
 }
