@@ -15,13 +15,6 @@ function getRawHomeHtml(): string {
 const HEAD_INJECTION = `
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <style id="ep-tab-guard-style">html { visibility: hidden; }</style>
-  <style id="ep-upedia-widget-adjustments">
-    /* Keep WhatsApp FAB clear of the bottom-right Khalid voice assistant widget */
-    .wa {
-      bottom: 92px !important;
-      right: 22px !important;
-    }
-  </style>
   <script>
     (function () {
       try {
@@ -70,7 +63,7 @@ const BODY_INJECTION = `
       };
 
       var s = document.createElement("script");
-      s.src = "/page-automation.js?v=3";
+      s.src = "/page-automation.js?v=4";
       s.setAttribute("data-lk-sandbox-id", window.location.origin);
       document.body.appendChild(s);
     })();
