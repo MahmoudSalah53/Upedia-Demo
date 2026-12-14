@@ -15,6 +15,66 @@ function getRawHomeHtml(): string {
 const HEAD_INJECTION = `
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <style id="ep-tab-guard-style">html { visibility: hidden; }</style>
+  <style id="eracoda-top-disclaimer-style">
+    :root {
+      --ep-bar-h: 38px;
+    }
+    body {
+      padding-top: var(--ep-bar-h, 38px) !important;
+    }
+    header {
+      top: var(--ep-bar-h, 38px) !important;
+    }
+    #eracoda-top-disclaimer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      min-height: 38px;
+      z-index: 2147483640;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: linear-gradient(90deg, #0b1424 0%, #101c33 50%, #0b1424 100%);
+      border-bottom: 1px solid rgba(240, 165, 40, 0.35);
+      color: #cbd5e1;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
+      text-align: center;
+      box-sizing: border-box;
+      flex-wrap: wrap;
+    }
+    #eracoda-top-disclaimer .ep-top-logo {
+      height: 13px;
+      width: auto;
+      display: block;
+      flex: 0 0 auto;
+    }
+    #eracoda-top-disclaimer .ep-top-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      flex: 0 0 auto;
+    }
+    #eracoda-top-disclaimer strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    #eracoda-top-disclaimer a {
+      color: #f0a528;
+      font-weight: 600;
+      text-decoration: none;
+      direction: ltr;
+      unicode-bidi: isolate;
+      margin-inline-start: 4px;
+    }
+    #eracoda-top-disclaimer a:hover {
+      text-decoration: underline;
+    }
+  </style>
   <script>
     (function () {
       try {
@@ -31,10 +91,27 @@ const HEAD_INJECTION = `
   </script>
 `;
 
+const TOP_DISCLAIMER_HTML = `
+  <div id="eracoda-top-disclaimer" dir="ltr">
+    <img class="ep-top-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+    <span class="ep-top-sep" aria-hidden="true"></span>
+    <span id="eracoda-top-disclaimer-text"><strong>Technical Demo</strong> by EraCoda for AI voice assistant preview — Not the official Upedia Academy website. For official enrollment visit <a href="https://upediaacademy.com/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a></span>
+  </div>
+`;
+
 const BODY_INJECTION = `
   <script>
     (function () {
       if (!window.__epTabAuthorized) return;
+
+      function syncTopBarHeight() {
+        var topBar = document.getElementById("eracoda-top-disclaimer");
+        if (!topBar) return;
+        var h = Math.max(38, Math.ceil(topBar.getBoundingClientRect().height));
+        document.documentElement.style.setProperty("--ep-bar-h", h + "px");
+      }
+      syncTopBarHeight();
+      window.addEventListener("resize", syncTopBarHeight);
 
       window.__upediaLiveNavigate = function (rawUrl) {
         try {
@@ -139,6 +216,12 @@ export function buildStaticUpediaHomeHtml(): string {
     html = html.replace(/<\/head>/i, `${HEAD_INJECTION}</head>`);
   } else {
     html = HEAD_INJECTION + html;
+  }
+
+  if (/<body[^>]*>/i.test(html)) {
+    html = html.replace(/<body[^>]*>/i, (match) => `${match}${TOP_DISCLAIMER_HTML}`);
+  } else {
+    html = TOP_DISCLAIMER_HTML + html;
   }
 
   if (/<\/body>/i.test(html)) {
