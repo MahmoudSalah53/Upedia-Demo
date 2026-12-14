@@ -38,7 +38,7 @@ const HEAD_INJECTION = `
       gap: 10px;
       padding: 6px 14px;
       background: linear-gradient(90deg, #0b1424 0%, #101c33 50%, #0b1424 100%);
-      border-bottom: 1px solid rgba(240, 165, 40, 0.35);
+      border-bottom: 1px solid rgba(0, 180, 197, 0.4);
       color: #cbd5e1;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
       font-size: 12.5px;
@@ -48,7 +48,7 @@ const HEAD_INJECTION = `
       flex-wrap: wrap;
     }
     #eracoda-top-disclaimer .ep-top-logo {
-      height: 13px;
+      height: 20px;
       width: auto;
       display: block;
       flex: 0 0 auto;
@@ -64,7 +64,7 @@ const HEAD_INJECTION = `
       font-weight: 600;
     }
     #eracoda-top-disclaimer a {
-      color: #f0a528;
+      color: #22d3ee;
       font-weight: 600;
       text-decoration: none;
       direction: ltr;
@@ -93,9 +93,9 @@ const HEAD_INJECTION = `
 
 const TOP_DISCLAIMER_HTML = `
   <div id="eracoda-top-disclaimer" dir="ltr">
-    <img class="ep-top-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+    <img class="ep-top-logo" src="/udeal-logo-compact.png" alt="Udeal" />
     <span class="ep-top-sep" aria-hidden="true"></span>
-    <span id="eracoda-top-disclaimer-text"><strong>Technical Demo</strong> by EraCoda for AI voice assistant preview — Not the official Upedia Academy website. For official enrollment visit <a href="https://upediaacademy.com/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a></span>
+    <span id="eracoda-top-disclaimer-text"><strong>Technical Demo</strong> by Udeal for AI voice assistant preview — Not the official Upedia Academy website. For official enrollment visit <a href="https://upediaacademy.com/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a></span>
   </div>
 `;
 

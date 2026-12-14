@@ -7,9 +7,9 @@ const AUTH_COOKIE_NAME = "__ep_staging_auth_v2";
 const DEFAULT_ACCESS_PASSWORD = "Eracoda@2027";
 
 const PUBLIC_BRAND_ASSETS = new Set([
-  "/eracoda-logo-light.png",
-  "/eracoda-logo-dark.png",
-  "/eracoda-icon.svg",
+  "/udeal-logo-dark.png",
+  "/udeal-logo-compact.png",
+  "/udeal-icon.png",
 ]);
 
 const SECURITY_HEADERS: Record<string, string> = {

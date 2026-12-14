@@ -278,7 +278,7 @@ export function buildHostShellHtml(
       gap: 10px;
       padding: 6px 14px;
       background: linear-gradient(90deg, #0b1424 0%, #101c33 50%, #0b1424 100%);
-      border-bottom: 1px solid rgba(240, 165, 40, 0.35);
+      border-bottom: 1px solid rgba(0, 180, 197, 0.4);
       color: #cbd5e1;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
       font-size: 12.5px;
@@ -288,7 +288,7 @@ export function buildHostShellHtml(
       flex-wrap: wrap;
     }
     #eracoda-top-disclaimer .ep-top-logo {
-      height: 13px;
+      height: 20px;
       width: auto;
       display: block;
       flex: 0 0 auto;
@@ -304,7 +304,7 @@ export function buildHostShellHtml(
       font-weight: 600;
     }
     #eracoda-top-disclaimer a {
-      color: #f0a528;
+      color: #22d3ee;
       font-weight: 600;
       text-decoration: none;
       direction: ltr;
@@ -383,7 +383,7 @@ export function buildHostShellHtml(
       color: #ffffff;
     }
     #eracoda-demo-checkout-logo {
-      height: 28px;
+      height: 46px;
       width: auto;
       display: block;
       margin: 0 auto 16px;
@@ -401,7 +401,7 @@ export function buildHostShellHtml(
       color: #cbd5e1;
     }
     #eracoda-demo-checkout-body strong {
-      color: #f0a528;
+      color: #22d3ee;
       font-weight: 600;
     }
     .eracoda-demo-actions {
@@ -417,7 +417,7 @@ export function buildHostShellHtml(
       width: 100%;
       height: 44px;
       border-radius: 10px;
-      background: #f0a528;
+      background: #00b4c5;
       color: #0b1424;
       font-size: 14.5px;
       font-weight: 700;
@@ -425,7 +425,7 @@ export function buildHostShellHtml(
       transition: background .15s;
     }
     #eracoda-demo-checkout-go:hover {
-      background: #f5b942;
+      background: #22d3ee;
     }
     #eracoda-demo-checkout-back {
       width: 100%;
@@ -693,7 +693,7 @@ export function buildHostShellHtml(
 </head>
 <body>
   <div id="eracoda-top-disclaimer" dir="${locale === "ar" ? "rtl" : "ltr"}">
-    <img class="ep-top-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+    <img class="ep-top-logo" src="/udeal-logo-compact.png" alt="Udeal" />
     <span class="ep-top-sep" aria-hidden="true"></span>
     <span id="eracoda-top-disclaimer-text"></span>
   </div>
@@ -720,7 +720,7 @@ export function buildHostShellHtml(
   <div id="eracoda-demo-checkout-overlay" role="dialog" aria-modal="true" aria-labelledby="eracoda-demo-checkout-title">
     <div id="eracoda-demo-checkout-card">
       <button type="button" id="eracoda-demo-checkout-close" aria-label="Close">&times;</button>
-      <img id="eracoda-demo-checkout-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+      <img id="eracoda-demo-checkout-logo" src="/udeal-logo-dark.png" alt="Udeal" />
       <h2 id="eracoda-demo-checkout-title">هذا الموقع للعرض والتجربة فقط</h2>
       <p id="eracoda-demo-checkout-body"></p>
       <div class="eracoda-demo-actions">
@@ -767,13 +767,13 @@ export function buildHostShellHtml(
           document.documentElement.dir = "rtl";
           topBar.setAttribute("dir", "rtl");
           topBarText.innerHTML =
-            'هذه <strong>بيئة عرض وتجربة تقنية</strong> من EraCoda لاستعراض المساعد الصوتي، وليست الموقع الرسمي لأكاديمية يوبيديا — للتسجيل الفعلي: <a href="https://upediaacademy.com/ar/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a>';
+            'هذه <strong>بيئة عرض وتجربة تقنية</strong> من Udeal لاستعراض المساعد الصوتي، وليست الموقع الرسمي لأكاديمية يوبيديا — للتسجيل الفعلي: <a href="https://upediaacademy.com/ar/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a>';
         } else {
           document.documentElement.lang = "en";
           document.documentElement.dir = "ltr";
           topBar.setAttribute("dir", "ltr");
           topBarText.innerHTML =
-            '<strong>Technical Demo</strong> by EraCoda for AI voice assistant preview — Not the official Upedia Academy website. For official enrollment visit <a href="https://upediaacademy.com/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a>';
+            '<strong>Technical Demo</strong> by Udeal for AI voice assistant preview — Not the official Upedia Academy website. For official enrollment visit <a href="https://upediaacademy.com/" target="_blank" rel="noopener noreferrer">upediaacademy.com</a>';
         }
         syncTopBarHeight();
       }
@@ -820,8 +820,8 @@ export function buildHostShellHtml(
           checkoutCard.setAttribute("dir", "rtl");
           checkoutTitle.textContent = "هذا الموقع للعرض والتجربة فقط";
           checkoutBody.innerHTML = isAuthReason
-            ? "هذه بيئة عرض تقنية مقدّمة من <strong>EraCoda</strong> لتجربة المساعد الصوتي الذكي، ولا يمكن تسجيل الدخول أو إنشاء حساب أو إدارة الحساب من خلالها. للتسجيل أو الدخول لحسابك يُرجى التوجه إلى الموقع الرسمي لأكاديمية يوبيديا (Upedia Academy)."
-            : "هذه بيئة عرض تقنية مقدّمة من <strong>EraCoda</strong> لتجربة المساعد الصوتي الذكي، ولا يمكن إتمام عمليات الدفع أو الاشتراك من خلالها. للتسجيل الفعلي يُرجى التوجه إلى الموقع الرسمي لأكاديمية يوبيديا (Upedia Academy).";
+            ? "هذه بيئة عرض تقنية مقدّمة من <strong>Udeal</strong> لتجربة المساعد الصوتي الذكي، ولا يمكن تسجيل الدخول أو إنشاء حساب أو إدارة الحساب من خلالها. للتسجيل أو الدخول لحسابك يُرجى التوجه إلى الموقع الرسمي لأكاديمية يوبيديا (Upedia Academy)."
+            : "هذه بيئة عرض تقنية مقدّمة من <strong>Udeal</strong> لتجربة المساعد الصوتي الذكي، ولا يمكن إتمام عمليات الدفع أو الاشتراك من خلالها. للتسجيل الفعلي يُرجى التوجه إلى الموقع الرسمي لأكاديمية يوبيديا (Upedia Academy).";
           checkoutGo.textContent = "التوجه إلى موقع يوبيديا الرسمي (upediaacademy.com)";
           checkoutGo.setAttribute("href", "https://upediaacademy.com/ar/");
           checkoutBack.textContent = "العودة للتصفح";
@@ -829,8 +829,8 @@ export function buildHostShellHtml(
           checkoutCard.setAttribute("dir", "ltr");
           checkoutTitle.textContent = "Demo Environment Only";
           checkoutBody.innerHTML = isAuthReason
-            ? "This site is a technical demo by <strong>EraCoda</strong> to showcase the AI voice assistant. Login, registration, and account access are disabled here. To sign in or create an account, please visit the official Upedia Academy website."
-            : "This site is a technical demo by <strong>EraCoda</strong> to showcase the AI voice assistant. Checkout and real payments are disabled here. To enroll in a course, please visit the official Upedia Academy website.";
+            ? "This site is a technical demo by <strong>Udeal</strong> to showcase the AI voice assistant. Login, registration, and account access are disabled here. To sign in or create an account, please visit the official Upedia Academy website."
+            : "This site is a technical demo by <strong>Udeal</strong> to showcase the AI voice assistant. Checkout and real payments are disabled here. To enroll in a course, please visit the official Upedia Academy website.";
           checkoutGo.textContent = "Go to Official Upedia Academy (upediaacademy.com)";
           checkoutGo.setAttribute("href", "https://upediaacademy.com/");
           checkoutBack.textContent = "Continue Browsing";
@@ -1540,8 +1540,8 @@ function transformUpediaHtml(
       } else {
         window.alert(
           lang === "ar"
-            ? "هذا الموقع للعرض والتجربة فقط من EraCoda. للتسجيل الفعلي يرجى زيارة الموقع الرسمي https://upediaacademy.com/ar/"
-            : "Demo environment only by EraCoda. Please visit https://upediaacademy.com/ for official enrollment."
+            ? "هذا الموقع للعرض والتجربة فقط من Udeal. للتسجيل الفعلي يرجى زيارة الموقع الرسمي https://upediaacademy.com/ar/"
+            : "Demo environment only by Udeal. Please visit https://upediaacademy.com/ for official enrollment."
         );
       }
     }

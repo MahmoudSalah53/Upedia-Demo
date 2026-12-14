@@ -458,10 +458,10 @@ export const rpcHandlers = {
             blockReason === "auth"
               ? resolved.lang === "ar"
                 ? "هذه بيئة عرض وتجربة تقنية فقط ولا يمكن تسجيل الدخول أو إنشاء حساب هنا. يُرجى زيارة الموقع الرسمي لأكاديمية يوبيديا upediaacademy.com."
-                : "This is a technical demo environment by EraCoda. Login and registration are disabled — please visit upediaacademy.com."
+                : "This is a technical demo environment by Udeal. Login and registration are disabled — please visit upediaacademy.com."
               : resolved.lang === "ar"
                 ? "هذه بيئة عرض وتجربة تقنية فقط ولا يمكن إتمام الدفع أو الاشتراك هنا. للتسجيل الفعلي يُرجى زيارة الموقع الرسمي لأكاديمية يوبيديا upediaacademy.com."
-                : "This is a technical demo environment by EraCoda. Real checkout is disabled — please visit upediaacademy.com to enroll.",
+                : "This is a technical demo environment by Udeal. Real checkout is disabled — please visit upediaacademy.com to enroll.",
         });
       }
 
@@ -622,8 +622,8 @@ export const rpcHandlers = {
       reason: "demo_mode",
       message:
         lang === "ar"
-          ? "هذا الموقع للعرض والتجربة فقط من EraCoda ولا يمكن إتمام الدفع أو الاشتراك هنا. للتسجيل الفعلي يرجى زيارة upediaacademy.com."
-          : "This is a technical demo environment by EraCoda. Real checkout is disabled — please visit https://upediaacademy.com/ to enroll.",
+          ? "هذا الموقع للعرض والتجربة فقط من Udeal ولا يمكن إتمام الدفع أو الاشتراك هنا. للتسجيل الفعلي يرجى زيارة upediaacademy.com."
+          : "This is a technical demo environment by Udeal. Real checkout is disabled — please visit https://upediaacademy.com/ to enroll.",
     });
   },
 
